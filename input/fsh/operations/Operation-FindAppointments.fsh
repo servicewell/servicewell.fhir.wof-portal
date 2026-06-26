@@ -136,6 +136,21 @@ Restrict the search to a specific PractitionerRole.
 **Example:** `?practitionerRole=PractitionerRole/1234`
 """
 
+// IHE: start 1..1 dateTime
+* parameter[+].name = #appointment
+* parameter[=].use = #in
+* parameter[=].min = 0
+* parameter[=].max = "1"
+* parameter[=].type = #Reference
+* parameter[=].documentation = """
+The ID of an existing (booked) Appointment.
+
+Used only when the $find operation is used to **reschedule** (time change only) an existing appointment.  
+
+**Important:** This parameter CANNOT be used for changing treatment, clinic, or practitioner. Those changes require cancellation + new booking instead.  
+
+**Example:** `?appointment=Appointment/1234`
+"""
 
 // ---- Output ----
 

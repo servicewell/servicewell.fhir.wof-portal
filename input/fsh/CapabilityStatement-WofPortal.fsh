@@ -165,12 +165,20 @@ Invoked as [base]/PractitionerRole/[id]/$get-offers-context"
 * rest.resource[+].type = #Patient
 * rest.resource[=].supportedProfile[+] = Canonical(PortalPatient)
 * rest.resource[=].supportedProfile[+] = "http://hl7.se/fhir/ig/base/StructureDefinition/SEBasePatient"
-* rest.resource[=].documentation = "Represents patients within the WOF Portal, conforming to the PortalPatient profile."
+* rest.resource[=].documentation = """Represents patients within the WOF Portal, conforming to the PortalPatient profile.  
+healthcareService parameter must be provided."""
 * rest.resource[=].interaction[+].code = #read
 * rest.resource[=].interaction[+].code = #search-type
+* rest.resource[=].extension[+].url = "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+* rest.resource[=].extension[=].extension[+].url = "required"
+* rest.resource[=].extension[=].extension[=].valueString = "healthcareService"
 * rest.resource[=].searchParam[+].name = "identifier"
 * rest.resource[=].searchParam[=].type = #token
 * rest.resource[=].searchParam[=].documentation = "Search by personal number using system|value."
+* rest.resource[=].searchParam[+].name = "healthcareService"
+* rest.resource[=].searchParam[=].type = #reference
+* rest.resource[=].searchParam[=].documentation = """ **Must be provided.**  
+Filter patients by associated HealthcareService endpoint."""
 
 
 * rest.resource[+].type = #Organization
