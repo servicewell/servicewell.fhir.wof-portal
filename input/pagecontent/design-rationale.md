@@ -26,15 +26,18 @@ This is intentional. Identity claims originate from external identity providers 
 
 - **Session Lifetime and Refresh Tokens for End-User Login**
 
-Refresh tokens are currently not enabled for this end-user login flow.
+Refresh tokens are currently not enabled for end-user login flow.
 
-This is an intentional design choice to keep the booking experience and client integration simpler and more robust. In this context, most users are expected to complete booking-related actions well within the access token lifetime (currently up to 30 minutes). Enabling refresh tokens would add implementation and operational complexity (for example secure token storage, token rotation handling, and refresh failure paths) while the client still needs to handle eventual session expiration and re-authentication.
+This is an intentional design choice to keep the booking experience and client integration simpler and more robust. In this context, most users are expected to complete booking-related actions well within the access token lifetime (currently up to 30 minutes). 
 
 The current callback behavior (`refresh_expires_in: 0` and no `refresh_token`) reflects this configuration.
 
-Recommended client behavior is to treat the access token as short-lived, validate expiration before API calls, and trigger a new login when the token is missing, invalid, expired, or close to expiry. Silent renew in an iframe is not recommended unless there is a clear product need, since modern browser restrictions and BankID-style authentication flows can make this approach fragile.
+Recommended client behavior is:
+  - treat the access token as short-lived
+  - validate expiration before API calls
+  - trigger a new login when the token is missing, invalid, expired, or close to expiry.
 
-If there is a concrete need for longer user sessions, refresh token support can be evaluated together with identity provider behavior and constraints.
+Silent renew in an iframe is not recommended unless there is a clear product need, since modern browser restrictions and BankID-style authentication flows can make this approach fragile.
 
 - **Client Behavior**
 
