@@ -59,6 +59,8 @@ pages:
     title: Home
   get-started.md:
     title: Getting Started - Using the WOF Portal ITB FHIR API
+  design-rationale.md:
+    title: Design Rationale
   ChangeLog.md:
     title: Change Log
     omit-from-menu: true
@@ -129,6 +131,7 @@ menu:
 #  Infowell: infowell.html
 #  Kundnöjdhet: kundnojdhet.html
 #  Värva en vän: varva-en-van.html
+  Design Rationale: design-rationale.html
   Artifacts: artifacts.html
 #  OpenAPI: /openapi/swagger.html?spec=../output/WOFPortalCapabilityStatement.openapi.json
 

@@ -128,66 +128,83 @@ It does not expand or modify the formal FHIR conformance rules.
 
 * rest.resource[+].type = #ActivityDefinition
 * rest.resource[=].supportedProfile[+] = Canonical(ActivityDefinitionPortal)
-* rest.resource[=].documentation = "Represents shared service concepts identified by code."
+* rest.resource[=].documentation = """
+Represents what the patient is booking. Use `serviceTypeId` code (not resource id) as the stable identity.  
+Read-only; maintained by the platform. Use `title` for UI display — `code.coding.display` is absent by design.  
+Use `$get-offers-context` on this resource to find available clinics and practitioners for a chosen service.
+"""
 * rest.resource[=].interaction[+].code = #read
 * rest.resource[=].interaction[+].code = #search-type
 * rest.resource[=].operation[+].name = "get-offers-context"
 * rest.resource[=].operation[=].definition = Canonical(GetOffersContext)
-* rest.resource[=].operation[=].documentation = "Returns enriched offer context for presentation and selection.  
- Invoked as [base]/ActivityDefinition/[id]/$get-offers-context"
+* rest.resource[=].operation[=].documentation = """Returns which clinics and practitioners offer the specified service.  
+ Invoked as `[base]/ActivityDefinition/[id]/$get-offers-context`."""
 
 
 
 * rest.resource[+].type = #HealthcareService
 * rest.resource[=].supportedProfile = Canonical(HealthcareServicePortal)
-* rest.resource[=].documentation = "Represents where healthcare services are performed."
+* rest.resource[=].documentation = """Represents where services are performed.  
+`availableTime` is display-only; actual slot availability is found by using the `$find`-operation.  
+Use `$get-offers-context` on this resource to find available services and practitioners for a chosen clinic.
+"""
 * rest.resource[=].interaction[+].code = #read
 * rest.resource[=].interaction[+].code = #search-type
 * rest.resource[=].operation[+].name = "get-offers-context"
 * rest.resource[=].operation[=].definition = Canonical(GetOffersContext)
-* rest.resource[=].operation[=].documentation = "Returns enriched offer context for presentation and selection.  
-Invoked as [base]/HealthcareService/[id]/$get-offers-context"
+* rest.resource[=].operation[=].documentation = """
+Narrows the offer bundle to offerings available at this specific clinic.  
+Invoked as `[base]/HealthcareService/[id]/$get-offers-context`.
+"""
 
 
 * rest.resource[+].type = #PractitionerRole
 * rest.resource[=].supportedProfile = Canonical(PractitionerRolePortal)
-* rest.resource[=].documentation = "Represents practitioners acting in specific operational and financial contexts."
+* rest.resource[=].documentation = """
+Represents practitioners acting in specific operational and financial contexts.  
+`practitioner` and `organization` are identifier-only — neither `Practitioner` nor `BillingOrganization` is a standalone API resource; do not attempt to resolve their references.   
+A practitioner MAY have multiple roles across clinics — each is an independent bookable context.   
+Use the `service` search parameter to scope queries to a specific clinic.  
+Photo is available via the `binaryReference` extension on a contained Binary.
+"""
 * rest.resource[=].interaction[+].code = #read
 * rest.resource[=].interaction[+].code = #search-type
 * rest.resource[=].searchParam[+].name = "service"
 * rest.resource[=].searchParam[=].type = #reference
-* rest.resource[=].searchParam[=].documentation = "Filter by PractitionerRole.service (Reference to HealthcareService)."
+* rest.resource[=].searchParam[=].documentation = """Filter by associated HealthcareService.  
+ Use to scope PractitionerRole queries to a specific clinic."""
 * rest.resource[=].operation[+].name = "get-offers-context"
 * rest.resource[=].operation[=].definition = Canonical(GetOffersContext)
-* rest.resource[=].operation[=].documentation = "Returns enriched offer context for presentation and selection.  
-Invoked as [base]/PractitionerRole/[id]/$get-offers-context"
+* rest.resource[=].operation[=].documentation = "Invoked as `[base]/PractitionerRole/[id]/$get-offers-context`."
 
 * rest.resource[+].type = #Patient
 * rest.resource[=].supportedProfile[+] = Canonical(PortalPatient)
 * rest.resource[=].supportedProfile[+] = "http://hl7.se/fhir/ig/base/StructureDefinition/SEBasePatient"
-* rest.resource[=].documentation = "Represents patients within the WOF Portal, conforming to the PortalPatient profile."
+* rest.resource[=].documentation = """
+Used both as a lookup resource (pre-populate booking forms by personal number) and as input to `$book`.  
+`healthcareService` MUST always be provided when searching — unscoped patient lookup is not supported.
+"""
 * rest.resource[=].interaction[+].code = #read
 * rest.resource[=].interaction[+].code = #search-type
+* rest.resource[=].extension[+].url = "http://hl7.org/fhir/StructureDefinition/capabilitystatement-search-parameter-combination"
+* rest.resource[=].extension[=].extension[+].url = "required"
+* rest.resource[=].extension[=].extension[=].valueString = "healthcareService"
 * rest.resource[=].searchParam[+].name = "identifier"
 * rest.resource[=].searchParam[=].type = #token
-* rest.resource[=].searchParam[=].documentation = "Search by personal number using system|value."
+* rest.resource[=].searchParam[=].documentation = "Search by personal number using `system|value`."
+* rest.resource[=].searchParam[+].name = "healthcareService"
+* rest.resource[=].searchParam[=].type = #reference
+* rest.resource[=].searchParam[=].documentation = """**Must be provided.**  
+Filter patients by associated HealthcareService endpoint."""
 
 
 * rest.resource[+].type = #Organization
 * rest.resource[=].supportedProfile[+] = Canonical(ServiceProviderPortal)
 * rest.resource[=].documentation = """
-Organizations in WOF Portal MAY conform to multiple profiles, representing different organizational roles.
-
-ServiceProvider represents the top-level owning organization (tenant) within the platform.
-BillingOrganization represents financial responsibility and ownership of invoicing and reporting.
-
-Organizations are not exposed as searchable catalogs.
-They are resolved using stable identifiers only:
-- resource id
-- organization number (identifier)
-
-Clients MAY filter by profile when needed (e.g. using _profile),
-but profile-based filtering is not required for lookup by id or identifier.
+Covers two roles: **ServiceProvider** (tenant owning the clinic structure) and **BillingOrganization** (financial responsibility per appointment).  
+Not a browsable catalog — resolve by id or identifier following references from other resources.  
+`BillingOrganization` is never a standalone API resource; it is embedded by identifier in PractitionerRole only.  
+Tenant-level branding and settings are available via extensions on ServiceProvider.
 """
 
 * rest.resource[=].interaction[+].code = #read
@@ -204,36 +221,51 @@ but profile-based filtering is not required for lookup by id or identifier.
 * rest.resource[=].supportedProfile[+] = Canonical(PortalAppointment)
 * rest.resource[=].supportedProfile[+] = Canonical(PortalAvailableAppointment)
 * rest.resource[=].documentation = """
-Appointment access in WOF Portal.
+Two profiles: `PortalAvailableAppointment` (status `proposed`, returned by `$find`) and `PortalAppointment` (booked/cancelled, used with `$book` and for appointment history).
 
-- `PortalAppointment` — represents a booked appointment in a patient context.
-- `PortalAvailableAppointment` — represents an available appointment returned by `$find`.
+Suggested scheduling flow: `$get-offers-context` → `$find` → `$book`.
 
-Supports filtering by actor (e.g., HealthcareService/{id}) and IHE Scheduling operations.
+- Always retrieve slots via `$find` before booking — the `slot-id` from `PortalAvailableAppointment` is required by `$book`.  
+- Changing clinic, treatment, or practitioner requires cancel + rebook; modification is not supported for those fields.  
+- Patient is referenced by identifier only — `Appointment.participant` carries a personal number, not a resolvable reference.  
+- If `isOnline` is false, `offlineReason` shall be present.  
 """
 * rest.resource[=].interaction[+].code = #read
 * rest.resource[=].interaction[+].code = #search-type
 * rest.resource[=].searchParam[+].name = "actor"
 * rest.resource[=].searchParam[=].type = #reference
-* rest.resource[=].searchParam[=].documentation = "Filter appointments by participant actor (e.g., HealthcareService/{id})."
+* rest.resource[=].searchParam[=].documentation = "Filter by participant actor, e.g. `HealthcareService/{id}`, to retrieve appointments at a specific clinic."
 * rest.resource[=].operation[+].name = "find"
 * rest.resource[=].operation[=].definition = Canonical(FindAppointments)
-* rest.resource[=].operation[=].documentation = "Search for available appointment opportunities using $find (IHE ITI Scheduling)."
+* rest.resource[=].operation[=].documentation = "Returns `PortalAvailableAppointment` resources. The `slot-id` on each result is the token required by `$book`. Invoked as `[base]/Appointment/$find`."
 * rest.resource[=].operation[+].name = "book"
 * rest.resource[=].operation[=].definition = Canonical(BookAppointment)
-* rest.resource[=].operation[=].documentation = "Create, modify, or cancel an appointment using $book (IHE ITI Scheduling)."
+* rest.resource[=].operation[=].documentation = """
+Single entry point for create (`pending`), modify (`booked`), and cancel (`cancelled`) — intent is set by `Appointment.status`.  
+Returns a Bundle with the resulting `PortalAppointment` on success, or an `OperationOutcome` on error.  
+Invoked as `[base]/Appointment/$book`.
+"""
 
 * rest.resource[+].type = #Location
-* rest.resource[=].documentation = "Portal-scoped locations used as areas. Supported interaction: search."
+* rest.resource[=].documentation = """
+Represents a `LocationArea` — a named grouping used to filter clinics geographically in the UI.  
+Not a physical address resource; addresses are contained in `HealthcareService`. Use `physical-type` to retrieve areas.  
+Pass as the `location` parameter in `$find` to restrict results to clinics within an area.  
+Respect `sortKey` for consistent display ordering.
+"""
 * rest.resource[=].interaction[+].code = #search-type
 * rest.resource[=].searchParam[+].name = "physical-type"
 * rest.resource[=].searchParam[=].type = #token
-* rest.resource[=].searchParam[=].documentation = "Filter by Location.physicalType (e.g., Area)."
+* rest.resource[=].searchParam[=].documentation = "Filter to area-type locations using WOF PhysicalType value set codes."
 
 // Declare canonical operations exposed by WOF Portal
 * rest.operation[+].name = "getOffersContext"
 * rest.operation[=].definition = Canonical(GetOffersContext)
-* rest.operation[=].documentation = "Returns enriched offer context for presentation and selection. Invoked as [base]/$get-offers-context"
+* rest.operation[=].documentation = """
+Returns a `BundleOffersContextPortal` for UI rendering (what/who/where) — not slot availability.  
+Use `include*` flags to limit which resource types are returned. Always follow up with `$find` for actual availability.  
+Invoked as `[base]/$get-offers-context`.
+"""
 
 
 

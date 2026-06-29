@@ -10,7 +10,14 @@ This operation corresponds to the IHE ITI Scheduling $book operation and:
 - CANCELS an existing Appointment when a cancellation Appointment is supplied
 
 On success, the operation returns the finalized Appointment in an IHE Scheduled Availability Bundle.
-"""
+
+**Changing Treatment, Clinic, or Practitioner:**
+- These changes are NOT supported as modifications to an existing appointment
+- Instead, treat this as a cancellation + new booking
+- Call $book to cancel the existing appointment (with `status: 'cancelled'`)
+- Then call $find (without appointment) and $book to create a new appointment
+
+  """
 Usage: #definition
 * name = "BookAppointment"
 * status = #active
@@ -45,6 +52,11 @@ The Appointment to be created, modified, or cancelled.
 - CANCEL:
   - Appointment.id identifies an existing appointment
   - Appointment.status is 'cancelled'
+
+  **Note on Other Changes:**
+To change treatment, practitioner, clinic, or other details, do NOT modify the existing appointment. Instead:
+1. Cancel the existing appointment (status: 'cancelled')
+2. Create a new appointment with the new details
 """
 // in: appointment reference (alternative to full resource for create/modify/cancel) - IHE ITI
 //* parameter[+].name = #appointment-reference
